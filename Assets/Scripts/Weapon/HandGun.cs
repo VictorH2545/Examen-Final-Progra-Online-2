@@ -6,12 +6,18 @@ public class HandGun : Weapon
     [SerializeField] private NetworkObject bulletPrefab; // Prefab de la bala a spawnear
     [SerializeField] private Transform firePoint; // Posición de la cámara del jugador
 
+    private float nextTimeToFire = 0f; // Tiempo para el próximo disparo permitido
+
 
     public override void RigiBodyShoot()
     {
         if (!Object.HasInputAuthority) return;
 
-        RpcRequestRigibodyShoot(firePoint.position, firePoint.rotation);
+        if (Time.time >= nextTimeToFire)
+        {
+            RpcRequestRigibodyShoot(firePoint.position, firePoint.rotation);
+            nextTimeToFire = Time.time + (1f / fireRate);
+        }
 
     }
 

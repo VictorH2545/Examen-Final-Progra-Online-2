@@ -17,4 +17,5 @@ public struct NetworkInfoData : INetworkInput // Implementa la interfaz INetwork
     public const byte BUTTON_FIRE = 0; // Botón de disparo
     public const byte BUTTON_RUN = 1; // Botón de correr
     public const byte BUTTON_RELOAD = 2; // Botón de recargar
+    public const byte BUTTON_INTERACT = 3;
 }

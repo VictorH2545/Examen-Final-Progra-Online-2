@@ -54,16 +54,60 @@ public class CameraController : NetworkBehaviour
         Cursor.lockState = CursorLockMode.None;
         //Cursor.visible = false;
     }
-
-    public override void Spawned() // Al momento de hacer spawn 
+    public override void Spawned()
     {
-        if (!HasInputAuthority)
+        Transform body = player.Find("Body");
+
+        if (body == null)
         {
-            GetComponent<Camera>().enabled = false; // Desactiva la camara si no tiene autoridad de input
-            GetComponent<AudioListener>().enabled = false; // Desactiva el audio listener si no tiene autoridad de input
+            Debug.LogWarning("Body transform not found on player");
+            return;
+        }
+
+        if (HasInputAuthority)
+        {
+            ConfigureLocalPlayer(body);
+        }
+        else
+        {
+            ConfigureRemotePlayer(body);
         }
     }
 
+    private void ConfigureLocalPlayer(Transform body)
+    {
+        int localPlayerLayer = LayerMask.NameToLayer("HostPlayer");
+        SetLayerRecursively(body.gameObject, localPlayerLayer);
+
+        Camera localCamera = GetComponent<Camera>();
+        if (localCamera != null)
+        {
+            // Oculta la capa LocalPlayer para evitar que el jugador se vea a sí mismo
+            int hiddenLayerMask = ~(1 << localPlayerLayer);
+            localCamera.cullingMask = hiddenLayerMask;
+        }
+    }
+
+    private void ConfigureRemotePlayer(Transform body)
+    {
+        GetComponent<Camera>().enabled = false;
+        GetComponent<AudioListener>().enabled = false;
+
+        int remotePlayerLayer = LayerMask.NameToLayer("ClientPlayer");
+        SetLayerRecursively(body.gameObject, remotePlayerLayer);
+    }
+
+    private void SetLayerRecursively(GameObject obj, int layer)
+    {
+        if (obj == null) return;
+
+        obj.layer = layer;
+
+        foreach (Transform child in obj.transform)
+        {
+            SetLayerRecursively(child.gameObject, layer);
+        }
+    }
     public override void FixedUpdateNetwork()
     {
         if (HasInputAuthority)

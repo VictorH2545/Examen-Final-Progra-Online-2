@@ -51,7 +51,6 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
             move = InputManager.Instance.GetMoveInput(), // Obtenemos la posicion del jugador
             rotation = InputManager.Instance.GetMouseDelta(), // Obtenemos la rotacion del jugador
         };
-        input.Set(data); // Enviamos la entrada al runner
 
         if (InputManager.Instance.WasRunInputPressed())
         {
@@ -66,6 +65,11 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         if (InputManager.Instance.ReloadInputPressed())
         {
             data.buttons.Set(NetworkInfoData.BUTTON_RELOAD, true);
+        }
+
+        if (InputManager.Instance.InteractInputPressed())
+        {
+            data.buttons.Set(NetworkInfoData.BUTTON_INTERACT, true);
         }
 
         input.Set(data);
@@ -90,12 +94,18 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
         if (!runner.IsServer) return; // Solo el servidor puede spawnear jugadores
+
+        if (!playerList.ContainsKey(player)) // Si el jugador no esta en la lista
         {
             Debug.Log($"Player Joined: {player.PlayerId}");
-            Vector3 spawnPosition = new Vector3(player.RawEncoded % runner.Config.Simulation.PlayerCount * 4f, 0, 3f);
+            Vector3 spawnPosition = new Vector3(0f, 0f, -15f);
             NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
             playerList.Add(player, networkObject);
             Debug.Log("Jugador unido : " + playerList.Count);
+        }
+        else
+        {
+            Debug.LogWarning($"Player {player.PlayerId} already exists in playerList.");
         }
     }
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) // Cuando un jugador se va
@@ -115,7 +125,19 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnSceneLoadDone(NetworkRunner runner) // Cuando se carga una escena
     {
-
+        // Si somos el servidor, intentamos hacer spawn del jugador
+        if (runner.IsServer)
+        {
+            foreach (var player in runner.ActivePlayers)
+            {
+                if (!playerList.ContainsKey(player))
+                {
+                    Vector3 spawnPosition = new Vector3(4f, 0f, -15f);
+                    NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
+                    playerList.Add(player, networkObject);
+                }
+            }
+        }
     }
 
     public void OnSceneLoadStart(NetworkRunner runner) // Cuando se empieza a cargar una escena

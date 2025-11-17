@@ -76,4 +76,9 @@ public class InputManager : MonoBehaviour
         return playerControls.Player.Reload.WasPressedThisFrame();
     }
 
+    public bool InteractInputPressed() // revisa si se presionó el botón de interactuar
+    {
+        return playerControls.Player.Interact.WasPressedThisFrame();
+    }
+
 }
