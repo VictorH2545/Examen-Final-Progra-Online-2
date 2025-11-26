@@ -1951,10 +1951,11 @@ GameObject:
   - component: {fileID: 2418192994757401358}
   - component: {fileID: 3104964552125306302}
   - component: {fileID: 7593610652112111790}
-  - component: {fileID: 6530734225299660002}
   - component: {fileID: 5988109918166269515}
   - component: {fileID: 5809522932261833582}
   - component: {fileID: 1190728132867899187}
+  - component: {fileID: -7151188796430108189}
+  - component: {fileID: 7828324528323413906}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2069,7 +2070,7 @@ MonoBehaviour:
   origin: {fileID: 2153487918896073604}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 1
   isGrounded: 0
 --- !u!114 &2418192994757401358
 MonoBehaviour:
@@ -2120,31 +2121,14 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 2418192994757401358}
   - {fileID: 3104964552125306302}
-  - {fileID: 6530734225299660002}
   - {fileID: 5988109918166269515}
   - {fileID: 5809522932261833582}
   - {fileID: 1190728132867899187}
+  - {fileID: -7151188796430108189}
   - {fileID: 5395078850662836948}
   - {fileID: 7438974381525453258}
   - {fileID: 2394827410517027290}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &6530734225299660002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6427505197374486326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _stateAuthorityChangeErrorCorrectionDelta: 0
-  SyncScale: 0
-  SyncParent: 0
-  _autoAOIOverride: 1
-  DisableSharedModeInterpolation: 0
 --- !u!114 &5988109918166269515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2188,6 +2172,58 @@ MonoBehaviour:
   interactLayer:
     serializedVersion: 2
     m_Bits: 256
+--- !u!114 &-7151188796430108189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6427505197374486326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f7684f04e649e84fb2ee1bc9fbee42d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  _settings:
+    Shape: 1
+    IsTrigger: 0
+    Radius: 0.35
+    Height: 1.8
+    Extent: 0.035
+    ColliderLayer: 0
+    CollisionLayerMask:
+      serializedVersion: 2
+      m_Bits: 1
+    Features: -1
+    InputAuthorityBehavior: 0
+    StateAuthorityBehavior: 0
+    ProxyInterpolationMode: 0
+    ForcePredictedLookRotation: 0
+    AllowClientTeleports: 0
+    Processors: []
+    MaxPenetrationSteps: 8
+    CCDRadiusMultiplier: 0.75
+    AntiJitterDistance: {x: 0.025, y: 0.01}
+    PredictionCorrectionSpeed: 30
+    NetworkedInteractions: 8
+    CompressNetworkPosition: 0
+    ForceSingleOverlapQuery: 0
+    SuppressConvexMeshColliders: 0
+--- !u!114 &7828324528323413906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6427505197374486326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 1541381998, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Guid:
+    RawGuidValue: c45891051bf1aa746acb10d42953899f
 --- !u!1 &6477105654822262406
 GameObject:
   m_ObjectHideFlags: 0

@@ -125,19 +125,19 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnSceneLoadDone(NetworkRunner runner) // Cuando se carga una escena
     {
-        // Si somos el servidor, intentamos hacer spawn del jugador
-        if (runner.IsServer)
-        {
-            foreach (var player in runner.ActivePlayers)
-            {
-                if (!playerList.ContainsKey(player))
-                {
-                    Vector3 spawnPosition = new Vector3(4f, 0f, -15f);
-                    NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
-                    playerList.Add(player, networkObject);
-                }
-            }
-        }
+        //// Si somos el servidor, intentamos hacer spawn del jugador
+        //if (runner.IsServer)
+        //{
+        //    foreach (var player in runner.ActivePlayers)
+        //    {
+        //        if (!playerList.ContainsKey(player))
+        //        {
+        //            Vector3 spawnPosition = new Vector3(4f, 0f, -15f);
+        //            NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
+        //            playerList.Add(player, networkObject);
+        //        }
+        //    }
+        //}
     }
 
     public void OnSceneLoadStart(NetworkRunner runner) // Cuando se empieza a cargar una escena

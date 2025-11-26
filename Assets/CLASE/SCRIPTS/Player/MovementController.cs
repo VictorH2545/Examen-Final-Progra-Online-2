@@ -1,11 +1,13 @@
 
 using Fusion;
+using Fusion.Addons.KCC;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(GroundCheck))]
 public class MovementController : NetworkBehaviour
 {
     private Rigidbody rbPlayer;
+    private KCC kcc;
 
     [SerializeField] private Animator _animator;
     private Vector2 inputs;
@@ -14,21 +16,19 @@ public class MovementController : NetworkBehaviour
     private void Awake()
     {
         rbPlayer = GetComponent<Rigidbody>();
+        kcc = GetComponent<KCC>();
     }
 
     public override void FixedUpdateNetwork()
     {
-        if (Object.HasStateAuthority)
+        if (GetInput(out NetworkInfoData input)) // si hay input
         {
+            inputs = input.move;
+            Movement(input);
+            UpdateAnimations(input);
 
-            if (GetInput(out NetworkInfoData input) && HasInputAuthority && HasStateAuthority) // si hay input
-            {
-                inputs = input.move;
-                Movement(input);
-                UpdateAnimations(input);
-
-            }
         }
+
     }
 
     private void UpdateAnimations(NetworkInfoData input)
@@ -48,7 +48,8 @@ public class MovementController : NetworkBehaviour
 
     private void Movement(NetworkInfoData input)
     {
-        rbPlayer.linearVelocity = transform.localRotation * new Vector3(input.move.x, 0, input.move.y) * (Time.deltaTime * Speed(input));
+        //rbPlayer.linearVelocity = transform.localRotation * new Vector3(input.move.x, 0, input.move.y) * (Time.deltaTime * Speed(input));
+        kcc.SetKinematicVelocity(transform.localRotation * new Vector3(input.move.x, 0, input.move.y) * (Runner.DeltaTime * Speed(input)));
 
     }
 

@@ -92,9 +92,10 @@ public class CameraController : NetworkBehaviour
     {
         GetComponent<Camera>().enabled = false;
         GetComponent<AudioListener>().enabled = false;
-
+        Debug.Log("Configured remote player camera and audio listener.");
         int remotePlayerLayer = LayerMask.NameToLayer("ClientPlayer");
         SetLayerRecursively(body.gameObject, remotePlayerLayer);
+        Debug.Log("Set remote player body layer to ClientPlayer.");
     }
 
     private void SetLayerRecursively(GameObject obj, int layer)
