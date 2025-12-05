@@ -8,6 +8,12 @@ public class HandGun : Weapon
 
     private float nextTimeToFire = 0f; // Tiempo para el próximo disparo permitido
 
+    [Networked] public PlayerRef OwnerGun { get; set; }
+
+    public override void Spawned()
+    {
+        OwnerGun = Object.InputAuthority;
+    }
 
     public override void RigiBodyShoot()
     {
@@ -24,8 +30,14 @@ public class HandGun : Weapon
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)] // RpcTargets.StateAuthority se usa para spawnear objetos en el servidor
     private void RpcRequestRigibodyShoot(Vector3 pos, Quaternion rot, RpcInfo info = default)
     {
-        NetworkObject _bullet = Runner.Spawn(bulletPrefab, pos, rot, info.Source);
-        if (_bullet.TryGetComponent(out Bullet bullet)) bullet.damage = damage;
+        NetworkObject _bullet = Runner.Spawn(bulletPrefab, pos, rot);
+
+        if (_bullet.TryGetComponent(out Bullet bullet))
+        {
+            bullet.damage = damage;
+            bullet.OwnerBullet = OwnerGun;
+
+        }
 
     }
 
@@ -41,7 +53,7 @@ public class HandGun : Weapon
 
         if (hitInfo.collider.TryGetComponent<Health>(out Health health))
         {
-            health.Rpc_TakeDamage(damage);
+            health.Rpc_TakeDamage(damage,OwnerGun);
         }
 
     }

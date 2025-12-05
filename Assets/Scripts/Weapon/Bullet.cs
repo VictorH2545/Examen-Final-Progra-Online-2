@@ -12,6 +12,7 @@ public class Bullet : NetworkBehaviour
     [SerializeField] private NetworkPrefabRef particlesPrefab;
     private Rigidbody rb;
 
+    [Networked] public PlayerRef OwnerBullet { get; set; } 
     public override void Spawned()
     {
         rb = GetComponent<Rigidbody>();
@@ -48,31 +49,45 @@ public class Bullet : NetworkBehaviour
         }
     }
 
+    [Rpc(RpcSources.StateAuthority, RpcTargets.StateAuthority)]
+    private void RPC_Damage(PlayerRef jugador, NetworkObject enemigo, int daño)
+    {
+        if (enemigo != null && enemigo.TryGetComponent<Health>(out Health health))
+        {
+            health.Rpc_TakeDamage(daño, jugador);
+        }
+    }
+
     private void OnCollisionEnter(Collision collision)
     {
-        if (Object != null && Object.HasStateAuthority)
-        {
-            ContactPoint contact = collision.GetContact(0);
+        if (!ValidCollision()) return;
 
-            if (collision.gameObject.CompareTag("Wall"))
+        ContactPoint hit = collision.GetContact(0);
+
+        if (collision.gameObject.CompareTag("Target"))
+        {
+            if (collision.gameObject.TryGetComponent<Health>(out Health health))
             {
-                Vector3 spawnPos = contact.point + contact.normal * 0.01f; // Slightly offset to avoid z-fighting
-                Quaternion decalRotation = Quaternion.LookRotation(-contact.normal); // Rotate to face the surface
-                RPC_SpawnDecal(spawnPos, decalRotation); // Spawn decal at the contact point
+                RPC_Damage(OwnerBullet, health.Object, damage);
+
+                RPC_SpawnParticles(hit.point);
                 Runner.Despawn(Object);
             }
 
-            else if (collision.gameObject.CompareTag("Player"))
+            else if (collision.gameObject.CompareTag("Wall"))
             {
-                if (collision.gameObject.TryGetComponent<Health>(out Health health))
-                {
-                    health.Rpc_TakeDamage(damage);
-                }
-                RPC_SpawnParticles(contact.point); // Spawn hit particles at the contact point
-                Runner.Despawn(Object); // Despawn the bullet after hitting a player
-            }
+                Vector3 spawnPos = hit.point + hit.normal * 0.01f;
+                Quaternion decalRotation = Quaternion.LookRotation(-hit.normal);
 
+                RPC_SpawnDecal(spawnPos, decalRotation);
+                Runner.Despawn(Object);
+            }
         }
+    }
+
+    private bool ValidCollision()
+    {
+        return Object != null && Object.HasStateAuthority;
     }
 
 

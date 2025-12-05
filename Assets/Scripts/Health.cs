@@ -1,4 +1,5 @@
 using Fusion;
+using System.Linq;
 using UnityEngine;
 
 public class Health : NetworkBehaviour
@@ -12,23 +13,48 @@ public class Health : NetworkBehaviour
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    public void Rpc_TakeDamage(int damage, RpcInfo info = default)
+    public void Rpc_TakeDamage(int damage, PlayerRef victim)
     {
         _currentHealth -= damage;
-
-        Debug.Log($"Took {info} damage, current health: {_currentHealth}");
 
         if (_currentHealth <= 0)
         {
             _currentHealth = 0;
-            HandleDeath(info.Source);
+            HandleDeath(victim);
         }
     }
 
     private void HandleDeath(PlayerRef killer)
     {
-        Debug.Log($"Player {Object.InputAuthority.PlayerId} was killed by Player {killer.PlayerId}");
+        if (gameObject.CompareTag("Target"))
+        {
 
+            ScoreManager scoreManager = FindFirstObjectByType<ScoreManager>();
+
+            if (killer != PlayerRef.None)
+            {
+                PlayerRef[] players = Runner.ActivePlayers.ToArray();  // Obtener lista de jugadores ordenada
+
+                if (players.Length >= 1)
+                {
+                    if (killer == players[0])
+                    {
+                        scoreManager.RPC_ScorePlayer1();
+                    }
+                    else if (players.Length >= 2 && killer == players[1])
+                    {
+                        scoreManager.RPC_ScorePlayer2();
+                    }
+                }
+            }
+        }
+
+        if (Object != null && Object.HasStateAuthority)
+        {
+            Runner.Despawn(Object);
+        }
     }
 
 }
+
+

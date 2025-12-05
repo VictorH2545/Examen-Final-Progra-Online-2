@@ -1,4 +1,5 @@
 ﻿using Fusion;
+using Fusion.Addons.KCC;
 using System;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -33,13 +34,15 @@ public class CameraController : NetworkBehaviour
     [SerializeField] private float toggleSpeed = 3.0f; // 
 
     private Vector3 startPos; // Posicion inicial de la cabeza , el centro
-
     [SerializeField] private bool moveHead;
-
     private Vector2 head;
-  //  private Vector2 inputs;
-
     private InputManager inputManager;
+
+    [Networked] private float CamY { get; set; } // Rotación vertical (pitch)
+    [Networked] private float CamX { get; set; } // Rotación horizontal (yaw)
+    [Networked] private Vector2 CamVelocity { get; set; } // Velocidad acumulada de la cámara
+
+    private KCC kcc;
 
 
     private void Awake()
@@ -51,8 +54,7 @@ public class CameraController : NetworkBehaviour
             player = FindFirstObjectByType<MovementController>().transform;
         }
 
-        Cursor.lockState = CursorLockMode.None;
-        //Cursor.visible = false;
+        kcc = player.GetComponent<KCC>();
     }
     public override void Spawned()
     {
@@ -82,7 +84,6 @@ public class CameraController : NetworkBehaviour
         Camera localCamera = GetComponent<Camera>();
         if (localCamera != null)
         {
-            // Oculta la capa LocalPlayer para evitar que el jugador se vea a sí mismo
             int hiddenLayerMask = ~(1 << localPlayerLayer);
             localCamera.cullingMask = hiddenLayerMask;
         }
@@ -109,34 +110,39 @@ public class CameraController : NetworkBehaviour
             SetLayerRecursively(child.gameObject, layer);
         }
     }
+
+    public override void Render()
+    {
+        transform.localRotation = Quaternion.AngleAxis(-CamY, Vector3.right);
+    }
+
     public override void FixedUpdateNetwork()
     {
-        if (HasInputAuthority)
+        if (GetInput(out NetworkInfoData input))
         {
-            if (GetInput(out NetworkInfoData input)) // si hay input
-            {
-                //inputs = input.rotation;
-                RotateCamera(input);
-            }
-
+            RotateCamera(input);
         }
+
+        Quaternion lookRotation = Quaternion.AngleAxis(CamX, Vector3.up);
+        kcc.SetLookRotation(lookRotation);
+        player.rotation = lookRotation;
     }
 
     private void RotateCamera(NetworkInfoData input)
     {
         // Usa input.rotation en lugar de inputManager.GetMouseDelta()
         Vector2 rawFrameVelocity = Vector2.Scale(input.rotation, Vector2.one * mouseSensitivity);
-
         smoothVelocity = Vector2.Lerp(smoothVelocity, rawFrameVelocity, 1 / smoothnes);
 
-        camVelociy += smoothVelocity;
-        camVelociy.y = Mathf.Clamp(camVelociy.y, minAngleY, maxAngleY);
+        Vector2 currentVelocity = CamVelocity;
+        currentVelocity += smoothVelocity;
+        currentVelocity.y = Mathf.Clamp(currentVelocity.y, minAngleY, maxAngleY);
+        CamVelocity = currentVelocity;
 
-        // Rota la camara hacia arriba y abajo
-        transform.localRotation = Quaternion.AngleAxis(-camVelociy.y, Vector3.right);
+        CamY = CamVelocity.y;
+        CamX = CamVelocity.x;
 
-        // Rota el jugador en el eje Y
-        player.localRotation = Quaternion.AngleAxis(camVelociy.x, Vector3.up);
+        transform.localRotation = Quaternion.AngleAxis(-CamVelocity.y, Vector3.right);
     }
     #region Blob Movement
     private void BlobMove()

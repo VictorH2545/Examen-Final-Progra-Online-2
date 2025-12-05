@@ -1955,7 +1955,6 @@ GameObject:
   - component: {fileID: 5809522932261833582}
   - component: {fileID: 1190728132867899187}
   - component: {fileID: -7151188796430108189}
-  - component: {fileID: 7828324528323413906}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2085,9 +2084,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _animator: {fileID: 8539961509792109150}
-  walkSpeed: 5000
-  runSpeed: 10000
-  crouchSpeed: 3.9
+  walkSpeed: 5
+  runSpeed: 10
 --- !u!114 &3104964552125306302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2210,20 +2208,6 @@ MonoBehaviour:
     CompressNetworkPosition: 0
     ForceSingleOverlapQuery: 0
     SuppressConvexMeshColliders: 0
---- !u!114 &7828324528323413906
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6427505197374486326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1541381998, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Guid:
-    RawGuidValue: c45891051bf1aa746acb10d42953899f
 --- !u!1 &6477105654822262406
 GameObject:
   m_ObjectHideFlags: 0

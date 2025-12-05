@@ -95,6 +95,11 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (!runner.IsServer) return; // Solo el servidor puede spawnear jugadores
 
+
+        if (SceneManager.GetActiveScene().name == "Scene")  // Si estamos en la escena Shooter
+            Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
         if (!playerList.ContainsKey(player)) // Si el jugador no esta en la lista
         {
             Debug.Log($"Player Joined: {player.PlayerId}");

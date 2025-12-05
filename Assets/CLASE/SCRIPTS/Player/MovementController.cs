@@ -1,65 +1,74 @@
-
 using Fusion;
 using Fusion.Addons.KCC;
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody), typeof(GroundCheck))]
+[RequireComponent(typeof(Rigidbody), typeof(GroundCheck), typeof(KCC))]
 public class MovementController : NetworkBehaviour
 {
-    private Rigidbody rbPlayer;
     private KCC kcc;
 
     [SerializeField] private Animator _animator;
-    private Vector2 inputs;
 
+    [Header("Movement Settings")]
+    [SerializeField] private float walkSpeed = 5.5f;
+    [SerializeField] private float runSpeed = 7.7f;
+
+    [Networked] private NetworkBool IsWalking { get; set; }
+    [Networked] private NetworkBool IsRunning { get; set; }
+    [Networked] private float WalkingZ { get; set; }
+    [Networked] private float WalkingX { get; set; }
 
     private void Awake()
     {
-        rbPlayer = GetComponent<Rigidbody>();
         kcc = GetComponent<KCC>();
     }
 
     public override void FixedUpdateNetwork()
     {
-        if (GetInput(out NetworkInfoData input)) // si hay input
+        if (GetInput(out NetworkInfoData input))
         {
-            inputs = input.move;
-            Movement(input);
             UpdateAnimations(input);
-
+            Movement(input);
         }
 
+        ApplyAnimations();
     }
 
     private void UpdateAnimations(NetworkInfoData input)
     {
-        _animator.SetBool("IsWalking", input.move.magnitude > 0.01f);
-        _animator.SetBool("IsRunning", input.buttons.IsSet(NetworkInfoData.BUTTON_RUN));
-        _animator.SetFloat("WalkingZ", input.move.y);
-        _animator.SetFloat("WalkingX", input.move.x);
+        if (HasInputAuthority)
+        {
+            IsWalking = input.move.magnitude > 0.01f;
+            IsRunning = input.buttons.IsSet(NetworkInfoData.BUTTON_RUN);
+            WalkingZ = input.move.y;
+            WalkingX = input.move.x;
+        }
     }
 
+    private void ApplyAnimations()
+    {
+        if (_animator != null)
+        {
+            _animator.SetBool("IsWalking", IsWalking);
+            _animator.SetBool("IsRunning", IsRunning);
+            _animator.SetFloat("WalkingZ", WalkingZ);
+            _animator.SetFloat("WalkingX", WalkingX);
+        }
+    }
 
     #region Movimiento
 
-    [SerializeField] private float walkSpeed = 5.5f;
-    [SerializeField] private float runSpeed = 7.7f;
-    [SerializeField] private float crouchSpeed = 3.9f;
-
     private void Movement(NetworkInfoData input)
     {
-        //rbPlayer.linearVelocity = transform.localRotation * new Vector3(input.move.x, 0, input.move.y) * (Time.deltaTime * Speed(input));
-        kcc.SetKinematicVelocity(transform.localRotation * new Vector3(input.move.x, 0, input.move.y) * (Runner.DeltaTime * Speed(input)));
-
+        Vector3 moveDirection = transform.forward * input.move.y + transform.right * input.move.x;
+        Vector3 horizontalVelocity = moveDirection.normalized * Speed(input);
+        kcc.SetKinematicVelocity(new Vector3(horizontalVelocity.x, 0, horizontalVelocity.z));
     }
 
     private float Speed(NetworkInfoData input)
-    {                                                              // .IsSet es para revisar si un boton esta presionado
+    {
         return input.move.y < 0 || input.move.x != 0 ? walkSpeed : input.buttons.IsSet(NetworkInfoData.BUTTON_RUN) ? runSpeed : walkSpeed;
     }
 
-
     #endregion
-
-
 }

@@ -1,56 +1,35 @@
-using System;
 using UnityEngine;
 using Fusion;
+using Fusion.Addons.KCC;
 
 public class Gravity : NetworkBehaviour
 {
-    [SerializeField] private float gravityForce = 9.8f;
-    [SerializeField] private bool usesGroundCheck;
-    
-    private Action ApplyGravity;
+    [SerializeField] private float gravity = 15f;
+    private KCC kcc;
 
-    private GroundCheck groundCheck;
-    private Rigidbody rb;
+    [Networked] private float verticalVelocity { get; set; }
 
-    // Start is called before the first frame update
-    void Start()
+    void Awake()
     {
-        if (groundCheck == null && usesGroundCheck)
+        kcc = GetComponent<KCC>();
+    }
+
+    public override void FixedUpdateNetwork()
+    {
+        if (kcc == null) return;
+
+       
+        if (kcc.Data.IsGrounded)
         {
-            groundCheck = GetComponent<GroundCheck>();
-            ApplyGravity = ApplyGravityByGroundCheck;
+            verticalVelocity = 0f;
         }
         else
         {
-            ApplyGravity = ApplyGravityWithoutGroundCheck;
+           
+            verticalVelocity += gravity * Runner.DeltaTime;
         }
 
-        rb = GetComponent<Rigidbody>();
-    }
-
-    // Update is called once per frame
-    void FixedUpdate()
-    {
-        ApplyGravity();
-    }
-
-    private float acceleration;
-    private void ApplyGravityWithoutGroundCheck()
-    { 
-        acceleration += Time.deltaTime;
-        rb.AddForce(Vector3.down * gravityForce * acceleration, ForceMode.Acceleration);
-    }
-    
-    private void ApplyGravityByGroundCheck()
-    {
-        if (groundCheck.IsGrounded())
-        {
-            acceleration = 0;
-            return;
-        }
-
-        acceleration += Time.deltaTime;
-        rb.AddForce(Vector3.down * gravityForce * acceleration, ForceMode.Acceleration);
-        
+       
+        kcc.AddExternalDelta(Vector3.down * verticalVelocity * Runner.DeltaTime);
     }
 }
