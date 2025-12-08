@@ -4,52 +4,159 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
 {
-    [SerializeField] private NetworkRunner runner; // Referencia al NetworkRunner, es el cerebro del online, es quien manda y recibe datos
-    [SerializeField] private NetworkSceneManagerDefault sceneManager; // Referencia al NetworkSceneManagerDefault, es quien maneja las escenas en el online
-    [SerializeField] private NetworkPrefabRef prefabPlayer; // referencia al player prefab
+    private NetworkRunner runner;
+    [SerializeField] private NetworkPrefabRef prefabPlayer;
 
-    private Dictionary<PlayerRef, NetworkObject> playerList = new Dictionary<PlayerRef, NetworkObject>(); // Diccionario para guardar los objetos de los jugadores
-  
-    public void OnConnectedToServer(NetworkRunner runner) // Cuando se conecta al servidor
+    [Header("UI Settings")]
+    [SerializeField] private GameObject container;
+    [SerializeField] private GameObject lobbyUIPrefab;
+    [SerializeField] private Button hostButton;
+    [SerializeField] private Button joinButton;
+
+    public event Action OnLobbyListUpdate;
+    private int sessionCount;
+    private List<SessionInfo> availableSessions = new List<SessionInfo>();
+    private Dictionary<PlayerRef, NetworkObject> playerList = new Dictionary<PlayerRef, NetworkObject>();
+
+    private bool isStartingGame = false; // Prevenir múltiples llamadas
+
+    private void OnEnable()
+    {
+        OnLobbyListUpdate += UpdateSessionList;
+
+        if (hostButton != null) hostButton.onClick.AddListener(StartGameAsHost);
+        if (joinButton != null) joinButton.onClick.AddListener(SearchSessions);
+    }
+
+    private void OnDisable()
+    {
+        OnLobbyListUpdate -= UpdateSessionList;
+
+        if (hostButton != null) hostButton.onClick.RemoveListener(StartGameAsHost);
+        if (joinButton != null) joinButton.onClick.RemoveListener(SearchSessions);
+    }
+
+    private NetworkRunner CreateRunner()
+    {
+        if (runner != null)
+        {
+            Destroy(runner.gameObject);
+            runner = null;
+        }
+
+        GameObject runnerObj = new GameObject("NetworkRunner");
+        runner = runnerObj.AddComponent<NetworkRunner>();
+        runner.name = "NetworkRunner";
+        DontDestroyOnLoad(runnerObj);
+
+        return runner;
+    }
+
+    public void OnConnectedToServer(NetworkRunner runner)
     {
 
     }
 
-    public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason) //Cuando la conexion falla
-
+    public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason)
     {
 
     }
 
-    public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) // Cuando se recibe una solicitud de conexion
+    public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
+    {
+    }
+
+    public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data)
+    {
+    }
+
+    public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
     {
 
     }
 
-    public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data) // Cuando se recibe una respuesta de autenticacion personalizada
+    public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken)
+    {
+    }
+
+    public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input)
+    {
+    }
+
+    public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
+    {
+    }
+
+    public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
+    {
+    }
+
+    public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress)
+    {
+    }
+
+    public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ArraySegment<byte> data)
+    {
+    }
+
+    public void OnSceneLoadDone(NetworkRunner runner)
     {
 
     }
 
-    public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason) // Cuando se desconecta del servidor
+    public void OnSceneLoadStart(NetworkRunner runner)
     {
 
     }
 
-    public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) // Cuando se migra el host
+    public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
 
     }
 
-    public void OnInput(NetworkRunner runner, NetworkInput input) // Cuando se recibe una entrada
+    public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message)
+    {
+    }
+
+    public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
+    {
+        if (!runner.IsServer) return;
+
+        if (SceneManager.GetActiveScene().name == "Game")
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            if (!playerList.ContainsKey(player))
+            {
+                Debug.Log($"Player Joined: {player.PlayerId}");
+                Vector3 spawnPosition = new Vector3(3f, 0f, -30f);
+                NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
+                playerList.Add(player, networkObject);
+            }
+        }
+    }
+
+    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
+    {
+        if (playerList.ContainsKey(player))
+        {
+            if (playerList[player] != null) runner.Despawn(playerList[player]);
+            playerList.Remove(player);
+            Debug.Log($"Player left: {player.PlayerId}");
+        }
+    }
+
+    public void OnInput(NetworkRunner runner, NetworkInput input)
     {
         NetworkInfoData data = new NetworkInfoData()
         {
-            move = InputManager.Instance.GetMoveInput(), // Obtenemos la posicion del jugador
-            rotation = InputManager.Instance.GetMouseDelta(), // Obtenemos la rotacion del jugador
+            move = InputManager.Instance.GetMoveInput(),
+            rotation = InputManager.Instance.GetMouseDelta(),
         };
 
         if (InputManager.Instance.WasRunInputPressed())
@@ -73,139 +180,170 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         input.Set(data);
-
     }
 
-    public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) // Cuando falta una entrada
+    public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList)
     {
 
+        sessionCount = sessionList.Count;
+        availableSessions = sessionList;
+
+        OnLobbyListUpdate?.Invoke();
     }
 
-    public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) // Cuando un objeto entra en el area de interes
+    private async void StartGame(GameMode game, string sessionName)
     {
 
-    }
+        isStartingGame = true; //proceso de inicio
 
-    public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) // Cuando un objeto sale del area de interes
-    {
-
-    }
-
-    public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
-    {
-        if (!runner.IsServer) return; // Solo el servidor puede spawnear jugadores
-
-
-        if (SceneManager.GetActiveScene().name == "Scene")  // Si estamos en la escena Shooter
-            Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
-        if (!playerList.ContainsKey(player)) // Si el jugador no esta en la lista
+        if (runner != null && runner.IsRunning)
         {
-            Debug.Log($"Player Joined: {player.PlayerId}");
-            Vector3 spawnPosition = new Vector3(0f, 0f, -15f);
-            NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
-            playerList.Add(player, networkObject);
-            Debug.Log("Jugador unido : " + playerList.Count);
-        }
-        else
-        {
-            Debug.LogWarning($"Player {player.PlayerId} already exists in playerList.");
-        }
-    }
-    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) // Cuando un jugador se va
-    {
-
-    }
-
-    public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) // Cuando se recibe el progreso de datos confiables
-    {
-
-    }
-
-    public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ArraySegment<byte> data) // Cuando se recibe datos confiables
-    {
-
-    }
-
-    public void OnSceneLoadDone(NetworkRunner runner) // Cuando se carga una escena
-    {
-        //// Si somos el servidor, intentamos hacer spawn del jugador
-        //if (runner.IsServer)
-        //{
-        //    foreach (var player in runner.ActivePlayers)
-        //    {
-        //        if (!playerList.ContainsKey(player))
-        //        {
-        //            Vector3 spawnPosition = new Vector3(4f, 0f, -15f);
-        //            NetworkObject networkObject = runner.Spawn(prefabPlayer, spawnPosition, Quaternion.identity, player);
-        //            playerList.Add(player, networkObject);
-        //        }
-        //    }
-        //}
-    }
-
-    public void OnSceneLoadStart(NetworkRunner runner) // Cuando se empieza a cargar una escena
-    {
-
-    }
-
-    public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList) // Cuando se actualiza la lista de sesiones
-    {
-
-    }
-
-    public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) // Cuando se apaga el servidor
-    {
-
-    }
-
-    public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) // Cuando se recibe un mensaje de simulacion de usuario
-    {
-
-    }
-
-    private void Update()
-    {
-
-    }
-
-    private async void StartGame(GameMode game) // Metodo para iniciar el juego en modo host o cliente
-    {
-        runner.AddCallbacks(this); // Le decimos al runner que use este script para los callbacks
-
-        runner.ProvideInput = true; // Le decimos al runner que reciba input
-
-        var scene = SceneRef.FromIndex(SceneManager.GetActiveScene().buildIndex); // Referencia a la escena, que quieres cargar
-
-        var sceneInfo = new NetworkSceneInfo(); // Info de la escena
-
-        if (scene.IsValid)
-        {
-            sceneInfo.AddSceneRef(scene, LoadSceneMode.Additive); // Agregamos la escena de forma aditiva 
+            await runner.Shutdown();
+            await System.Threading.Tasks.Task.Delay(500);
         }
 
-        await runner.StartGame(new StartGameArgs // Iniciamos el juego
-        {
-            GameMode = game, // Modo de juego
-            SessionName = "MiPartida", // Nombre de la sala
-            Scene = sceneInfo, // Info de la escena
-            PlayerCount = 10, // Numero maximo de jugadores
-            CustomLobbyName = "MiLobby", // Nombre del lobby
-            SceneManager = sceneManager // Le decimos al runner que use nuestro scene manager
-        });
+        runner = CreateRunner();
+        runner.AddCallbacks(this);
+        runner.ProvideInput = true;
 
-        GameObject canvas = GameObject.FindGameObjectWithTag("Canvas");
-        if (canvas != null) canvas.SetActive(false);
+        var sceneManager = runner.gameObject.AddComponent<NetworkSceneManagerDefault>();
+
+        try
+        {
+
+            var sceneInfo = new NetworkSceneInfo();
+            sceneInfo.AddSceneRef(SceneRef.FromIndex(1), LoadSceneMode.Single);
+
+            await runner.StartGame(new StartGameArgs
+            {
+                GameMode = game,
+                SessionName = sessionName,
+                Scene = sceneInfo,
+                PlayerCount = 2,
+                CustomLobbyName = "MiPartida",
+                SceneManager = sceneManager
+            });
+
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error starting game: {e.Message}");
+        }
+
+
     }
 
     public void StartGameAsHost()
     {
-        StartGame(GameMode.Host);
+        if (isStartingGame) return; // Evitar múltiples llamadas
+        string sessionName = RandomSession();
+        StartGame(GameMode.Host, sessionName);
     }
 
-    public void StartGameAsClient()
+    public async void SearchSessions()
     {
-        StartGame(GameMode.Client);
+
+        if (runner != null && runner.IsRunning)
+        {
+            await runner.Shutdown();
+            await System.Threading.Tasks.Task.Delay(300);
+        }
+
+        runner = CreateRunner();
+        runner.AddCallbacks(this);
+        runner.ProvideInput = false;
+
+        try
+        {
+            await runner.JoinSessionLobby(SessionLobby.Custom, "MiPartida");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error: {e.Message}");
+        }
     }
+
+    public async void JoinSession(string sessionName)
+    {
+
+        if (runner != null && runner.IsRunning)
+        {
+            await runner.Shutdown();
+            await System.Threading.Tasks.Task.Delay(500);
+        }
+
+        runner = CreateRunner();
+        runner.AddCallbacks(this);
+        runner.ProvideInput = true;
+
+        var sceneManager = runner.gameObject.AddComponent<NetworkSceneManagerDefault>();
+
+        try
+        {
+            await runner.StartGame(new StartGameArgs
+            {
+                GameMode = GameMode.Client,
+                SessionName = sessionName,
+                SceneManager = sceneManager,
+                CustomLobbyName = "MiPartida"
+            });
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error:{e.Message}");
+        }
+    }
+
+    public string RandomSession()
+    {
+        string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        string sessionName = "";
+
+        for (int i = 0; i < 5; i++)
+        {
+            int randomChar = UnityEngine.Random.Range(0, chars.Length);
+            sessionName += chars[randomChar];
+        }
+
+        Debug.Log($"Generated session name: {sessionName}");
+        return sessionName;
+    }
+
+    #region UI
+
+    public void UpdateSessionList()
+    {
+
+        DeleteLobbyFromCanvas();
+
+        for (int i = 0; i < sessionCount; i++)
+        {
+            GameObject lobbyInfo = Instantiate(lobbyUIPrefab, container.transform);
+
+            lobbyInfo.SetActive(true);
+
+            string playerInfo = $"{availableSessions[i].PlayerCount}/{availableSessions[i].MaxPlayers}";
+
+            PhotonLobbyInfo lobbyInfoComponent = lobbyInfo.GetComponent<PhotonLobbyInfo>();
+
+            if (lobbyInfoComponent != null)
+            {
+                lobbyInfoComponent.SetInfo(availableSessions[i].Name, playerInfo);
+            }
+        }
+    }
+
+    public void DeleteLobbyFromCanvas()
+    {
+        if (container == null) return;
+
+        int childCount = container.transform.childCount;
+
+        for (int i = childCount - 1; i >= 0; i--)
+        {
+            Destroy(container.transform.GetChild(i).gameObject);
+        }
+    }
+
+    #endregion UI
 }
