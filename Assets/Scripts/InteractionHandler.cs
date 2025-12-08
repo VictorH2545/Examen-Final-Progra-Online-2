@@ -28,9 +28,9 @@ public class InteractHandler : NetworkBehaviour
         {
             if (interactDetections[i] == null) continue; // Si no hay colisión, continuar
 
-            MoveObject moveObject = interactDetections[i].GetComponent<MoveObject>(); // Intento obtener el componente DayNightController en los objetos detectados
-            if (moveObject != null) moveObject.RPC_TogglePosition(); // Si lo tiene, llamo al RPC
-            return; //  Candado para interactuar con un objeto a la vez
+            MoveObject moveObject = interactDetections[i].GetComponent<MoveObject>(); 
+            if (moveObject != null) moveObject.RPC_TogglePosition();
+            return;
 
         }
     }
